@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Curated Austrian Journey: Interactive Itinerary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Alpine Dawn -->
+    <!-- Application Structure Plan: The SPA is designed with a top-down, thematic structure to guide the user from general inspiration to specific details. It starts with a hero section summarizing the trip's essence. A sticky navigation bar allows users to jump to key sections: a day-by-day interactive Itinerary, filterable Recommendations (hotels, dining, etc.), and a Logistics hub with visual data. This non-linear structure prioritizes user choice, allowing them to explore what's most important to them (e.g., hotels) without scrolling through the entire plan. The core of the design is the interactive itinerary and filterable recommendation cards, which break down complex information into manageable, user-controlled chunks, enhancing usability and reducing cognitive load compared to a static document. -->
+    <!-- Visualization & Content Choices: 
+        - Itinerary: Report Info -> Daily schedule. Goal -> Organize. Method -> Interactive tabbed interface. Interaction -> User clicks a day to reveal details. Justification -> Prevents overwhelming the user with all 7 days at once. Method -> HTML/CSS/JS.
+        - Hotel/Restaurant Data: Report Info -> Lists of accommodations/eateries. Goal -> Compare. Method -> Grid of styled cards. Interaction -> JS-powered buttons filter cards by city (Vienna/Salzburg). Justification -> Allows for direct comparison and focused planning. Method -> HTML/CSS/JS.
+        - Transportation Times: Report Info -> Travel durations between cities. Goal -> Compare. Method -> Bar Chart. Interaction -> Hovering over bars reveals tooltips with precise data. Justification -> Visually communicates the time commitment of each journey far more effectively than a table. Library -> Chart.js.
+        - Wine Tour Options: Report Info -> Two distinct tour types. Goal -> Compare. Method -> Side-by-side feature comparison layout. Interaction -> Static display. Justification -> Clearly contrasts the two choices for an informed decision. Method -> HTML/CSS with Flexbox.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F7F4;
+            color: #3D3B30;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #A47F6A;
+            border-bottom-color: #A47F6A;
+        }
+        .btn-filter {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .btn-filter.active {
+            background-color: #A47F6A;
+            color: #FFFFFF;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .day-tab.active {
+            background-color: #A47F6A;
+            color: #FFFFFF;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-[#3D3B30]">Austrian Journey 2027</h1>
+            <div class="hidden md:flex space-x-8">
+                <a href="#itinerary" class="nav-link font-medium pb-1">Itinerary</a>
+                <a href="#recommendations" class="nav-link font-medium pb-1">Recommendations</a>
+                <a href="#logistics" class="nav-link font-medium pb-1">Logistics</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero" class="bg-white">
+            <div class="container mx-auto px-6 py-16 md:py-24 text-center">
+                <h2 class="text-4xl md:text-6xl font-bold tracking-tight text-[#3D3B30] mb-4">A Curated Austrian Escape</h2>
+                <p class="text-lg md:text-xl max-w-3xl mx-auto text-gray-600">
+                    An interactive 7-day journey through Austria, designed for lovers of fine food, exquisite wine, and breathtaking landscapes. This itinerary balances imperial cities with alpine beauty, using a strategic two-city approach for a relaxed and immersive experience.
+                </p>
+            </div>
+        </section>
+
+        <section id="itinerary" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h3 class="text-3xl md:text-4xl font-bold">The Journey Unfolds</h3>
+                    <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">This itinerary is built around two hubs, Vienna and Salzburg, to maximize your enjoyment and minimize travel fatigue. Click on a day below to explore the detailed plan.</p>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="md:w-1/3">
+                        <div id="day-tabs" class="flex md:flex-col flex-wrap gap-2">
+                        </div>
+                    </div>
+                    <div id="itinerary-content" class="md:w-2/3 bg-white p-8 rounded-lg shadow-md">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="recommendations" class="py-16 md:py-24 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h3 class="text-3xl md:text-4xl font-bold">Curated Recommendations</h3>
+                    <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Explore hand-picked hotels, restaurants, and activities. Use the filters to find the perfect options for your stay in Vienna and Salzburg.</p>
+                </div>
+
+                <div>
+                    <h4 class="text-2xl font-bold mb-6">High-Quality Hotels (Under $200 est.)</h4>
+                    <div class="flex justify-center gap-4 mb-8">
+                        <button class="btn-filter active px-6 py-2 rounded-full font-medium bg-gray-200" data-filter="all">All</button>
+                        <button class="btn-filter px-6 py-2 rounded-full font-medium bg-gray-200" data-filter="vienna">Vienna</button>
+                        <button class="btn-filter px-6 py-2 rounded-full font-medium bg-gray-200" data-filter="salzburg">Salzburg</button>
+                    </div>
+                    <div id="hotel-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    </div>
+                </div>
+                
+                <div class="mt-16">
+                    <h4 class="text-2xl font-bold mb-8 text-center">Experiences: Wine, Music & Spas</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div class="bg-gray-50 p-6 rounded-lg">
+                            <h5 class="font-bold text-xl mb-3">🍷 The Wine Trail</h5>
+                            <p class="mb-4 text-gray-600">Vienna offers two distinct private wine tour experiences. Choose between the world-renowned Wachau Valley or the unique urban vineyards within the city limits.</p>
+                            <div class="space-y-4">
+                                <div>
+                                    <h6 class="font-semibold">Viennese Urban Vineyards</h6>
+                                    <p class="text-sm text-gray-600">A 4-hour tour exploring wineries in Grinzing and Nussdorf. A unique, time-efficient cultural deep dive. (Est. from €139/person)</p>
+                                </div>
+                                <div>
+                                    <h6 class="font-semibold">Wachau Valley Day Trip</h6>
+                                    <p class="text-sm text-gray-600">A 7-9.5 hour journey into a UNESCO World Heritage site, famous for Grüner Veltliner and Riesling wines. (Est. from €599/person)</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 p-6 rounded-lg">
+                            <h5 class="font-bold text-xl mb-3">🎶 A Night of Mozart</h5>
+                            <p class="mb-4 text-gray-600">Experience Mozart's genius in the city of music. Select a grand, orchestral performance or an intimate chamber concert in a historic setting.</p>
+                             <div class="space-y-4">
+                                <div>
+                                    <h6 class="font-semibold">Vienna Mozart Orchestra</h6>
+                                    <p class="text-sm text-gray-600">A grand, theatrical performance in historical costumes at iconic venues like the Musikverein.</p>
+                                </div>
+                                <div>
+                                    <h6 class="font-semibold">Mozart Ensemble</h6>
+                                    <p class="text-sm text-gray-600">An intimate chamber music experience at Mozarthaus Vienna, where the composer once lived.</p>
+                                </div>
+                            </div>
+                        </div>
+                         <div class="bg-gray-50 p-6 rounded-lg md:col-span-2">
+                            <h5 class="font-bold text-xl mb-3">🧖‍♀️ Thermal Spa & Hikes</h5>
+                            <p class="mb-4 text-gray-600">Balance your cultural explorations with relaxation and scenic nature walks, easily accessible from the city centers.</p>
+                             <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <h6 class="font-semibold">Römertherme Baden Spa</h6>
+                                    <p class="text-sm text-gray-600">Relax in the healing sulphurous waters of this famous spa town, a short train ride from Vienna. Features a vast water and sauna landscape.</p>
+                                </div>
+                                <div>
+                                    <h6 class="font-semibold">Accessible Hikes</h6>
+                                    <p class="text-sm text-gray-600">Enjoy panoramic views with city hikes like Kapuzinerberg in Salzburg or the Vienna City Hiking Trail 1, offering beautiful vistas of the city and Danube.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="logistics" class="py-16 md:py-24">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h3 class="text-3xl md:text-4xl font-bold">Travel Logistics</h3>
+                    <p class="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">Understanding travel times is key to a seamless journey. The chart below visualizes the average train journey durations between key destinations, illustrating the efficiency of the two-hub itinerary.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="chart-container">
+                        <canvas id="travelTimesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>This interactive itinerary is based on the "A Curated Austrian Journey" report.</p>
+            <p class="text-sm text-gray-400 mt-2">Designed to make your travel planning seamless and enjoyable.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            const itineraryData = [
+                { day: 1, title: 'Arrival & Viennese Grandeur', location: 'Vienna', date: 'Thursday, July 8, 2027', details: `Arrive at Vienna Airport (VIE) and transfer to your hotel. Spend the afternoon with a gentle stroll through the Inner City and along the Ringstrasse. For dinner, enjoy a classic Wiener Schnitzel at <strong>Lugeck</strong> near St. Stephen's Cathedral.` },
+                { day: 2, title: 'Wine, Food & Mozart', location: 'Vienna', date: 'Friday', details: `Explore landmarks like the Hofburg Palace. In the afternoon, take a private wine tour—either to the nearby <strong>urban vineyards</strong> for a 4-hour tasting or a full-day trip to the scenic <strong>Wachau Valley</strong>. The evening concludes with a quintessential <strong>Mozart concert</strong>.` },
+                { day: 3, title: 'A Hop to Slovakia', location: 'Bratislava Day Trip', date: 'Saturday', details: `Take a quick, one-hour train ride to Bratislava. Explore the compact, historic city center, enjoy panoramic views from the UFO Observation Deck, and discover the city's underrated wine scene. Return to Vienna in the evening.` },
+                { day: 4, title: 'Scenic Shift to Salzburg', location: 'Travel to Salzburg', date: 'Sunday', details: `Travel from Vienna to Salzburg by a fast train (approx. 2.5 hours). After checking in, take an enchanting stroll through the magnificent <strong>Mirabell Palace and Gardens</strong>, a famous filming location from *The Sound of Music*.` },
+                { day: 5, title: 'The Sound of Music & Alpine Views', location: 'Salzburg', date: 'Monday', details: `Dedicate the morning to an 'Original Sound of Music Tour' to see iconic film locations in and around the city, including Mondsee. In the afternoon, enjoy a scenic hike up <strong>Kapuzinerberg</strong> for peaceful, panoramic views of Salzburg.` },
+                { day: 6, title: 'Postcard Day Trip to Hallstatt', location: 'Hallstatt Day Trip', date: 'Tuesday', details: `From your Salzburg base, take a guided day tour to the breathtaking village of Hallstatt. The trip includes a walk through the historic village, a boat ride on Lake Hallstatt, and a visit to the panoramic Skywalk for unforgettable views.` },
+                { day: 7, title: 'Indulgence & Departure', location: 'Vienna', date: 'Wednesday', details: `Travel back to Vienna. Spend the morning relaxing at the <strong>Römertherme Baden</strong> thermal spa. Enjoy a final farewell dinner at one of Vienna's top restaurants like <strong>Steirereck</strong> or <strong>Konstantin Filippou</strong> before preparing for departure.` }
+            ];
+
+            const hotelData = [
+                { name: 'Leonardo Hotel Vienna Schönbrunn', city: 'vienna', rating: '8.8/10', price: '$91' },
+                { name: 'Austria Trend Hotel Schloss Wilhelminenberg', city: 'vienna', rating: '8.7/10', price: '$86' },
+                { name: 'Steigenberger Hotel Herrenhof', city: 'vienna', rating: '9.6/10', price: 'N/A' },
+                { name: 'Hotel Das Tyrol', city: 'vienna', rating: '9.8/10', price: 'N/A' },
+                { name: 'Spark by Hilton Vienna Donaustadt', city: 'vienna', rating: '9.0/10', price: '$86' },
+                { name: 'Imperial Riding School, Autograph Collection', city: 'vienna', rating: '9.1/10', price: 'N/A' },
+                { name: 'Hotel Das Essigmanngut', city: 'salzburg', rating: '9.3/10', price: '$199' },
+                { name: 'Cocoon Salzburg', city: 'salzburg', rating: '8.8/10', price: '$133 - $198' },
+                { name: 'arte Hotel Salzburg', city: 'salzburg', rating: '8.5/10', price: '$92 - $200' },
+                { name: 'Hotel Himmelreich', city: 'salzburg', rating: '9.2/10', price: '$182' },
+                { name: 'COOL MAMA Salzburg', city: 'salzburg', rating: '8.8/10', price: '$119' },
+                { name: 'Hotel Max 70', city: 'salzburg', rating: '8.7/10', price: '$87' },
+            ];
+
+            const travelData = {
+                labels: ['Vienna → Salzburg', 'Vienna → Bratislava', 'Salzburg → Hallstatt (Tour)', 'Vienna → Hallstatt (Train)'],
+                durations: [2.5, 1, 6, 4] 
+            };
+            
+            const dayTabsContainer = document.getElementById('day-tabs');
+            const itineraryContentContainer = document.getElementById('itinerary-content');
+            
+            function renderItinerary(day) {
+                const item = itineraryData.find(i => i.day === day);
+                itineraryContentContainer.innerHTML = `
+                    <h4 class="text-2xl font-bold mb-2">${item.title}</h4>
+                    <p class="font-medium text-gray-500 mb-4">${item.location} &bull; ${item.date}</p>
+                    <div class="prose max-w-none text-gray-700">${item.details}</div>
+                `;
+            }
+
+            itineraryData.forEach((item, index) => {
+                const tab = document.createElement('button');
+                tab.className = `day-tab w-full text-left p-4 rounded-lg transition-colors duration-300 ${index === 0 ? 'active' : 'bg-gray-100 hover:bg-gray-200'}`;
+                tab.dataset.day = item.day;
+                tab.innerHTML = `<span class="font-bold">Day ${item.day}:</span> ${item.title}`;
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active', 'bg-gray-100', 'hover:bg-gray-200'));
+                    tab.classList.add('active');
+                    document.querySelectorAll('.day-tab:not(.active)').forEach(t => t.classList.add('bg-gray-100', 'hover:bg-gray-200'));
+                    renderItinerary(item.day);
+                });
+                dayTabsContainer.appendChild(tab);
+            });
+            
+            renderItinerary(1);
+
+            const hotelGrid = document.getElementById('hotel-grid');
+            const filterButtons = document.querySelectorAll('.btn-filter');
+
+            function renderHotels(filter = 'all') {
+                hotelGrid.innerHTML = '';
+                const filteredHotels = filter === 'all' ? hotelData : hotelData.filter(h => h.city === filter);
+                
+                filteredHotels.forEach(hotel => {
+                    const card = document.createElement('div');
+                    card.className = 'hotel-card bg-gray-50 p-6 rounded-lg shadow-sm border border-gray-200';
+                    card.dataset.city = hotel.city;
+                    card.innerHTML = `
+                        <h5 class="font-bold text-lg">${hotel.name}</h5>
+                        <p class="text-sm text-gray-500 mb-2 capitalize">${hotel.city}</p>
+                        <div class="flex justify-between items-center mt-4">
+                            <span class="text-sm font-semibold bg-green-100 text-green-800 px-2 py-1 rounded">Rating: ${hotel.rating}</span>
+                            <span class="text-sm font-bold text-gray-800">Est. ${hotel.price}</span>
+                        </div>
+                    `;
+                    hotelGrid.appendChild(card);
+                });
+            }
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    renderHotels(button.dataset.filter);
+                });
+            });
+
+            renderHotels();
+            
+            const ctx = document.getElementById('travelTimesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: travelData.labels,
+                    datasets: [{
+                        label: 'Average Journey Time (hours)',
+                        data: travelData.durations,
+                        backgroundColor: [
+                            'rgba(164, 127, 106, 0.6)',
+                            'rgba(188, 158, 139, 0.6)',
+                            'rgba(120, 100, 88, 0.6)',
+                            'rgba(211, 193, 180, 0.6)'
+                        ],
+                        borderColor: [
+                            'rgba(164, 127, 106, 1)',
+                            'rgba(188, 158, 139, 1)',
+                            'rgba(120, 100, 88, 1)',
+                            'rgba(211, 193, 180, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Hours'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y + ' hours';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('main section');
+
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 60) {
+                        current = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
